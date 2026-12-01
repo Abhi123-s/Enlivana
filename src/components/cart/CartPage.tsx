@@ -1,169 +1,178 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useGSAP } from "@gsap/react";
-import { gsap, prefersReducedMotion } from "@/lib/gsap";
-import { useCart, summarize } from "@/store/cart";
+import { useMemo, useState } from "react";
+import { api, errorMessage } from "@/lib/api";
+import { useApi } from "@/lib/useApi";
+import type { Address, Order } from "@/lib/types";
+import { payForOrder } from "@/lib/payment";
+import { useCart } from "@/store/cart";
 import { useAuth } from "@/store/auth";
 import { useUI } from "@/store/ui";
-import { useHydrated } from "@/lib/useHydrated";
-import { ArtPlaceholder } from "@/components/ui/ArtPlaceholder";
+import { FREE_SHIPPING_ABOVE, GIFT_WRAP_PRICE } from "@/lib/format";
+import { addressLines, AddressForm } from "@/components/account/AddressForm";
+import { ArtImage } from "@/components/ui/ArtImage";
+import { Notice } from "@/components/ui/Notice";
 import { Price } from "@/components/ui/Price";
-import { FREE_SHIPPING_ABOVE, GIFT_WRAP_PRICE, PROMO_CODES } from "@/lib/format";
 
 export function CartPage() {
   const router = useRouter();
-  const hydrated = useHydrated();
-  const state = useCart();
-  const user = useAuth((s) => s.user);
+  const { user, ready } = useAuth();
   const notify = useUI((s) => s.notify);
-  const [code, setCode] = useState("");
-  const [placed, setPlaced] = useState<string | null>(null);
-  const root = useRef<HTMLDivElement>(null);
-  const s = summarize(state);
+  const { cart, busy, setQty, remove, setGiftWrap, load } = useCart();
+  const addresses = useApi<Address[]>(user ? "/me/addresses" : null);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [placing, setPlacing] = useState(false);
 
-  useGSAP(
-    () => {
-      if (!hydrated || prefersReducedMotion()) return;
-      gsap.from("[data-in]", { y: 24, autoAlpha: 0, duration: 0.7, stagger: 0.07, ease: "power3.out" });
-    },
-    { scope: root, dependencies: [hydrated, placed] },
-  );
+  const addressId = chosen ?? addresses.data?.[0]?.id ?? null; // the default address comes first
+  // One key per checkout, so a double click makes one order. A changed cart or address gets a new key.
+  const signature = JSON.stringify([addressId, cart?.items.map((i) => [i.artworkId, i.qty, i.giftWrap])]);
+  const idempotencyKey = useMemo(() => (signature ? crypto.randomUUID() : ""), [signature]);
 
-  if (!hydrated) return <div ref={root} className="container-x min-h-[60vh] py-24 text-center text-muted">Loading cart…</div>;
+  const placeOrder = async () => {
+    if (!addressId || !user) return;
+    setPlacing(true);
+    let order: Order;
+    try {
+      order = await api<Order>("/orders", { method: "POST", body: { addressId, idempotencyKey } });
+    } catch (err) {
+      notify(errorMessage(err));
+      setPlacing(false);
+      load();
+      return;
+    }
+    // The order now exists; whatever happens to the payment, it can be retried from its page
+    try {
+      const paid = await payForOrder(order, user.email);
+      notify(paid ? "Payment received. Thank you!" : "Order saved. You can pay from the order page");
+    } catch (err) {
+      notify(errorMessage(err));
+    }
+    await load();
+    router.push(`/orders/${order.id}`);
+  };
 
-  if (placed) {
+  if (!ready) return <Notice>Loading cart…</Notice>;
+  if (!user) {
     return (
-      <div ref={root} className="container-x grid min-h-[60vh] place-items-center py-20 text-center">
-        <div>
-          <div data-in className="mx-auto grid h-16 w-16 place-items-center rounded-full border border-plum text-2xl text-plum">✓</div>
-          <h1 data-in className="font-display mt-6 text-4xl md:text-5xl">Thank you for your order</h1>
-          <p data-in className="mt-3 text-muted">Order {placed} is confirmed. Updates and artist photos will arrive on WhatsApp.</p>
-          <Link data-in href="/collections" className="btn-primary mt-8">Continue shopping</Link>
-        </div>
+      <div className="container-x py-24 text-center">
+        <p className="font-display text-3xl">Sign in to see your cart</p>
+        <Link href="/login?next=/cart" className="btn-primary mt-8">Sign in</Link>
+      </div>
+    );
+  }
+  if (!cart) {
+    return (
+      <div className="container-x py-16 text-center">
+        <Notice>Loading cart…</Notice>
+        <button onClick={load} className="text-sm text-plum underline">Try again</button>
       </div>
     );
   }
 
-  const apply = () => {
-    if (state.applyPromo(code)) {
-      notify("Promo code applied");
-      setCode("");
-    } else notify("That code is not valid");
-  };
+  const giftWrap = cart.items.some((i) => i.giftWrap);
 
   return (
-    <div ref={root} className="container-x py-10 md:py-14">
-      <h1 data-in className="font-display border-b border-ink pb-5 text-4xl md:text-5xl">Your cart</h1>
+    <div className="container-x py-10 md:py-14">
+      <h1 className="font-display border-b border-ink pb-5 text-4xl md:text-5xl">Your cart</h1>
 
-      {s.items.length === 0 ? (
-        <div data-in className="py-24 text-center">
+      {cart.items.length === 0 ? (
+        <div className="py-24 text-center">
           <p className="font-display text-3xl">Your cart is empty</p>
           <p className="mt-2 text-muted">Find something to love in our collections.</p>
           <Link href="/collections" className="btn-primary mt-8">Browse collections</Link>
         </div>
       ) : (
         <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_380px] lg:gap-14">
-          <ul data-in className="divide-y divide-line border-b border-line">
-            {s.items.map(({ art, qty }) => (
-              <li key={art.handle} className="flex gap-4 py-6 sm:gap-6">
-                <Link href={`/products/${art.handle}`} className="block aspect-[3/4] w-24 shrink-0 overflow-hidden sm:w-32">
-                  <ArtPlaceholder art={art} />
-                </Link>
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <div className="flex justify-between gap-4">
-                    <div className="min-w-0">
-                      <Link href={`/products/${art.handle}`} className="font-display block truncate text-xl">{art.title}</Link>
-                      <p className="mt-1 text-xs text-muted">{art.artform} · {art.width}″ × {art.height}″</p>
-                      <p className="mt-1 text-xs text-muted">{art.fulfilment === "ready-to-ship" ? "Ready to ship" : `Made to order · ${art.makingDays}`}</p>
+          <div>
+            <ul className="divide-y divide-line border-b border-line">
+              {cart.items.map((item) => (
+                <li key={item.id} className="flex gap-4 py-6 sm:gap-6">
+                  <Link href={`/products/${item.handle}`} className="block aspect-[3/4] w-24 shrink-0 overflow-hidden sm:w-32">
+                    <ArtImage url={item.image} alt={item.title} />
+                  </Link>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <div className="flex justify-between gap-4">
+                      <div className="min-w-0">
+                        <Link href={`/products/${item.handle}`} className="font-display block truncate text-xl">{item.title}</Link>
+                        <p className="mt-1 text-xs text-muted">{item.fulfilment === "ready-to-ship" ? "Ready to ship" : "Made to order"}</p>
+                        {!item.available && <p className="mt-1 text-xs text-red-600">No longer available in this quantity</p>}
+                      </div>
+                      <Price paise={item.price * item.qty} className="font-semibold" />
                     </div>
-                    <Price inr={art.price * qty} className="font-semibold" />
-                  </div>
-                  <div className="mt-auto flex items-center justify-between pt-4">
-                    <div className="flex items-center border border-line">
-                      <button className="px-3 py-1.5" aria-label="Decrease quantity" onClick={() => state.setQty(art.handle, qty - 1)}>−</button>
-                      <span className="w-8 text-center text-sm">{qty}</span>
-                      <button className="px-3 py-1.5" aria-label="Increase quantity" onClick={() => state.setQty(art.handle, qty + 1)}>+</button>
+                    <div className="mt-auto flex items-center justify-between pt-4">
+                      <div className="flex items-center border border-line">
+                        <button disabled={busy} className="px-3 py-1.5" aria-label="Decrease quantity" onClick={() => setQty(item.id, item.qty - 1)}>−</button>
+                        <span className="w-8 text-center text-sm">{item.qty}</span>
+                        <button disabled={busy} className="px-3 py-1.5" aria-label="Increase quantity" onClick={() => setQty(item.id, item.qty + 1)}>+</button>
+                      </div>
+                      <button disabled={busy} className="text-xs text-muted underline hover:text-plum" onClick={() => remove(item.id)}>Remove</button>
                     </div>
-                    <button className="text-xs text-muted underline hover:text-plum" onClick={() => state.remove(art.handle)}>Remove</button>
                   </div>
-                </div>
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
 
-          <aside data-in className="h-fit border border-ink p-6 lg:sticky lg:top-40">
+            <section className="mt-8">
+              <h2 className="eyebrow border-b border-line pb-3">Delivery address</h2>
+              {addresses.error && <Notice error={addresses.error} onRetry={addresses.reload} />}
+              <div className="mt-4 space-y-3">
+                {addresses.data?.map((a) => (
+                  <label key={a.id} className={`flex cursor-pointer gap-3 border p-4 text-sm ${a.id === addressId ? "border-plum" : "border-line"}`}>
+                    <input type="radio" name="address" checked={a.id === addressId} onChange={() => setChosen(a.id)} className="accent-plum" />
+                    <span>
+                      <span className="font-semibold">{a.name}</span>
+                      <span className="block text-muted">{addressLines(a)}</span>
+                    </span>
+                  </label>
+                ))}
+                {adding || addresses.data?.length === 0 ? (
+                  <AddressForm
+                    onSaved={(a) => {
+                      setChosen(a.id);
+                      setAdding(false);
+                      addresses.reload();
+                    }}
+                    onCancel={addresses.data?.length ? () => setAdding(false) : undefined}
+                  />
+                ) : (
+                  <button className="text-sm text-plum underline" onClick={() => setAdding(true)}>Add another address</button>
+                )}
+              </div>
+            </section>
+          </div>
+
+          <aside className="h-fit border border-ink p-6 lg:sticky lg:top-40">
             <p className="eyebrow border-b border-line pb-3">Order summary</p>
             <label className="mt-5 flex cursor-pointer items-center gap-3 bg-sand px-3 py-3 text-sm">
-              <input type="checkbox" checked={state.giftWrap} onChange={state.toggleGift} className="accent-plum" />
-              <span>Gift wrap + note · <Price inr={GIFT_WRAP_PRICE} className="font-semibold" /></span>
+              <input type="checkbox" checked={giftWrap} disabled={busy} onChange={(e) => setGiftWrap(e.target.checked)} className="accent-plum" />
+              <span>Gift wrap + note · <Price paise={GIFT_WRAP_PRICE} className="font-semibold" /></span>
             </label>
 
-            <div className="mt-5 flex gap-2">
-              <input
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && apply()}
-                placeholder="Promo code (try ART10)"
-                className="min-w-0 flex-1 border border-line px-3 py-2.5 text-sm uppercase outline-none focus:border-plum"
-                aria-label="Promo code"
-              />
-              <button onClick={apply} className="btn-outline px-4">Apply</button>
-            </div>
-            {state.promo && (
-              <p className="mt-2 text-xs text-emerald-700">
-                {state.promo} applied ({PROMO_CODES[state.promo] * 100}% off) · <button className="underline" onClick={state.clearPromo}>remove</button>
-              </p>
-            )}
-
             <dl className="mt-6 space-y-3 border-t border-line pt-5 text-sm">
-              <Row label="Subtotal" inr={s.subtotal} />
-              {s.gift > 0 && <Row label="Gift wrap" inr={s.gift} />}
-              {s.discount > 0 && <Row label="Discount" inr={-s.discount} accent />}
+              <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd><Price paise={cart.subtotal} /></dd></div>
+              {cart.giftWrap > 0 && <div className="flex justify-between"><dt className="text-muted">Gift wrap</dt><dd><Price paise={cart.giftWrap} /></dd></div>}
               <div className="flex justify-between">
                 <dt className="text-muted">Shipping</dt>
-                <dd>{s.shipping === 0 ? <span className="text-emerald-700">Free</span> : <Price inr={s.shipping} />}</dd>
+                <dd>{cart.shipping === 0 ? <span className="text-emerald-700">Free</span> : <Price paise={cart.shipping} />}</dd>
               </div>
-              {s.shipping > 0 && (
-                <p className="text-xs text-muted">Free shipping above <Price inr={FREE_SHIPPING_ABOVE} />.</p>
-              )}
+              {cart.shipping > 0 && <p className="text-xs text-muted">Free shipping above <Price paise={FREE_SHIPPING_ABOVE} />.</p>}
               <div className="flex justify-between border-t border-ink pt-4 text-base font-semibold">
                 <dt>Total</dt>
-                <dd><Price inr={s.total} /></dd>
+                <dd><Price paise={cart.total} /></dd>
               </div>
             </dl>
 
-            <button
-              className="btn-primary mt-6 w-full"
-              onClick={() => {
-                if (!user) {
-                  notify("Sign in to place your order");
-                  router.push("/login?next=/cart");
-                  return;
-                }
-                setPlaced(`#EN${Math.floor(10000 + Math.random() * 89999)}`);
-                state.clear();
-              }}
-            >
-              {user ? "Place order (demo)" : "Sign in to checkout"}
+            <button className="btn-primary mt-6 w-full disabled:opacity-50" disabled={placing || busy || !addressId} onClick={placeOrder}>
+              {placing ? "Please wait…" : "Place order and pay"}
             </button>
-            <p className="mt-3 text-center text-[11px] text-muted">Demo only. No payment is taken.</p>
+            <p className="mt-3 text-center text-[11px] text-muted">
+              {addressId ? "You are charged in Indian rupees through Razorpay." : "Add a delivery address to continue."}
+            </p>
           </aside>
         </div>
       )}
-    </div>
-  );
-}
-
-function Row({ label, inr, accent }: { label: string; inr: number; accent?: boolean }) {
-  return (
-    <div className="flex justify-between">
-      <dt className="text-muted">{label}</dt>
-      <dd className={accent ? "text-emerald-700" : ""}>
-        {inr < 0 ? "− " : ""}
-        <Price inr={Math.abs(inr)} />
-      </dd>
     </div>
   );
 }

@@ -3,17 +3,17 @@ import Link from "next/link";
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "@/lib/gsap";
-import { useCart, summarize } from "@/store/cart";
-import { useHydrated } from "@/lib/useHydrated";
-import { ArtPlaceholder } from "@/components/ui/ArtPlaceholder";
+import { useCart, cartCount } from "@/store/cart";
+import { ArtImage } from "@/components/ui/ArtImage";
 import { Price } from "@/components/ui/Price";
 import { FREE_SHIPPING_ABOVE, GIFT_WRAP_PRICE } from "@/lib/format";
 
 export function CartDrawer() {
-  const state = useCart();
-  const hydrated = useHydrated();
-  const { drawerOpen: open, closeDrawer: close } = state;
-  const { items, subtotal, count } = summarize(hydrated ? state : { lines: [], giftWrap: false, promo: null });
+  const { cart, busy, drawerOpen: open, closeDrawer: close, setQty, remove, setGiftWrap } = useCart();
+  const items = cart?.items ?? [];
+  const subtotal = cart?.subtotal ?? 0;
+  const count = cartCount(cart);
+  const giftWrap = items.some((i) => i.giftWrap);
   const ref = useRef<HTMLElement>(null);
   const veil = useRef<HTMLDivElement>(null);
 
@@ -56,7 +56,7 @@ export function CartDrawer() {
           <div className="border-b border-line px-5 py-3 text-xs">
             <p>
               {remaining > 0 ? (
-                <>Add <Price inr={remaining} className="font-semibold" /> more for free shipping</>
+                <>Add <Price paise={remaining} className="font-semibold" /> more for free shipping</>
               ) : (
                 "You have unlocked free shipping"
               )}
@@ -78,22 +78,22 @@ export function CartDrawer() {
             </div>
           ) : (
             <ul className="divide-y divide-line">
-              {items.map(({ art, qty }) => (
-                <li key={art.handle} className="flex gap-4 py-5">
+              {items.map((item) => (
+                <li key={item.id} className="flex gap-4 py-5">
                   <div className="h-24 w-[72px] shrink-0 overflow-hidden">
-                    <ArtPlaceholder art={art} />
+                    <ArtImage url={item.image} alt={item.title} />
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col">
-                    <Link href={`/products/${art.handle}`} onClick={close} className="font-display truncate text-lg">{art.title}</Link>
-                    <p className="text-xs text-muted">{art.artform}</p>
-                    <Price inr={art.price} className="mt-1 text-sm font-semibold" />
+                    <Link href={`/products/${item.handle}`} onClick={close} className="font-display truncate text-lg">{item.title}</Link>
+                    {!item.available && <p className="text-xs text-red-600">No longer available in this quantity</p>}
+                    <Price paise={item.price} className="mt-1 text-sm font-semibold" />
                     <div className="mt-auto flex items-center justify-between">
                       <div className="flex items-center border border-line text-sm">
-                        <button className="px-2.5 py-1" aria-label="Decrease quantity" onClick={() => state.setQty(art.handle, qty - 1)}>−</button>
-                        <span className="w-6 text-center">{qty}</span>
-                        <button className="px-2.5 py-1" aria-label="Increase quantity" onClick={() => state.setQty(art.handle, qty + 1)}>+</button>
+                        <button disabled={busy} className="px-2.5 py-1" aria-label="Decrease quantity" onClick={() => setQty(item.id, item.qty - 1)}>−</button>
+                        <span className="w-6 text-center">{item.qty}</span>
+                        <button disabled={busy} className="px-2.5 py-1" aria-label="Increase quantity" onClick={() => setQty(item.id, item.qty + 1)}>+</button>
                       </div>
-                      <button className="text-xs text-muted underline" onClick={() => state.remove(art.handle)}>Remove</button>
+                      <button disabled={busy} className="text-xs text-muted underline" onClick={() => remove(item.id)}>Remove</button>
                     </div>
                   </div>
                 </li>
@@ -105,12 +105,12 @@ export function CartDrawer() {
         {items.length > 0 && (
           <div className="border-t border-line p-5">
             <label className="mb-4 flex cursor-pointer items-center gap-3 bg-sand px-3 py-2.5 text-xs">
-              <input type="checkbox" checked={state.giftWrap} onChange={state.toggleGift} className="accent-plum" />
-              <span>Add gift wrap and handwritten note · <Price inr={GIFT_WRAP_PRICE} className="font-semibold" /></span>
+              <input type="checkbox" checked={giftWrap} disabled={busy} onChange={(e) => setGiftWrap(e.target.checked)} className="accent-plum" />
+              <span>Add gift wrap and handwritten note · <Price paise={GIFT_WRAP_PRICE} className="font-semibold" /></span>
             </label>
             <div className="mb-4 flex justify-between text-sm">
               <span>Subtotal</span>
-              <Price inr={subtotal + (state.giftWrap ? GIFT_WRAP_PRICE : 0)} className="font-semibold" />
+              <Price paise={subtotal + (cart?.giftWrap ?? 0)} className="font-semibold" />
             </div>
             <Link href="/cart" onClick={close} className="btn-primary w-full">View cart and checkout</Link>
           </div>

@@ -1,3 +1,5 @@
+// Display helpers. Every money value passed in is in paise, as the API sends it.
+
 export type Currency = "INR" | "USD" | "GBP" | "SGD" | "AUD" | "CAD";
 
 export const currencies: { code: Currency; symbol: string; rate: number; locale: string }[] = [
@@ -9,15 +11,23 @@ export const currencies: { code: Currency; symbol: string; rate: number; locale:
   { code: "CAD", symbol: "C$", rate: 0.016, locale: "en-CA" },
 ];
 
-export function formatPrice(inr: number, code: Currency = "INR") {
+export function formatPrice(paise: number, code: Currency = "INR") {
   const c = currencies.find((x) => x.code === code) ?? currencies[0];
-  return `${c.symbol}${Math.round(inr * c.rate).toLocaleString(c.locale)}`;
+  return `${c.symbol}${Math.round((paise / 100) * c.rate).toLocaleString(c.locale)}`;
 }
 
-export const savePercent = (price: number, compareAt?: number) =>
+/** Always rupees, for orders and the admin console. */
+export const inr = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
+/** Form fields are typed in rupees; the API wants whole paise. */
+export const toPaise = (rupees: string | number) => Math.round(Number(rupees) * 100);
+
+export const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+export const fmtDateTime = (iso: string) => new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+
+export const savePercent = (price: number, compareAt?: number | null) =>
   compareAt && compareAt > price ? Math.round(((compareAt - price) / compareAt) * 100) : 0;
 
-export const FREE_SHIPPING_ABOVE = 1999;
-export const FLAT_SHIPPING = 499;
-export const GIFT_WRAP_PRICE = 299;
-export const PROMO_CODES: Record<string, number> = { ART10: 0.1, WELCOME5: 0.05 };
+// Shown as hints only; the API works out the real charges. Keep in step with enlivana-api/src/config/shop.js
+export const FREE_SHIPPING_ABOVE = 1999 * 100;
+export const GIFT_WRAP_PRICE = 299 * 100;

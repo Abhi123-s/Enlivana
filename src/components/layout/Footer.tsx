@@ -1,8 +1,10 @@
 "use client";
 import Link from "next/link";
-import { artforms, collections } from "@/data/catalog";
+import { useApi } from "@/lib/useApi";
+import type { ArtForm } from "@/lib/types";
 
 export function Footer() {
+  const { data: artForms } = useApi<ArtForm[]>("/art-forms");
   return (
     <footer className="mt-24 border-t border-ink bg-white">
       <div className="container-x grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
@@ -16,8 +18,7 @@ export function Footer() {
             <button className="bg-plum-deep px-4 text-xs font-semibold uppercase tracking-widest text-white">Join</button>
           </form>
         </div>
-        <FooterCol title="Collections" items={collections.map((c) => ({ label: c.title, href: `/collections?collection=${c.slug}` }))} />
-        <FooterCol title="Artforms" items={artforms.slice(0, 6).map((a) => ({ label: a.name, href: `/collections?artform=${encodeURIComponent(a.name)}` }))} />
+        <FooterCol title="Artforms" items={(artForms ?? []).slice(0, 6).map((a) => ({ label: a.name, href: `/collections?artForm=${a.slug}` }))} />
         <FooterCol
           title="Help"
           items={[
@@ -30,8 +31,8 @@ export function Footer() {
       </div>
       <div className="border-t border-line">
         <div className="container-x flex flex-col items-center justify-between gap-3 py-5 pb-20 text-xs text-muted sm:flex-row lg:pb-5">
-          <p>© {new Date().getFullYear()} Enlivana. Demo storefront with sample content.</p>
-          <p className="tracking-wider">UPI · CARDS · NETBANKING · EMI · PAYPAL</p>
+          <p>© {new Date().getFullYear()} Enlivana.</p>
+          <p className="tracking-wider">UPI · CARDS · NETBANKING</p>
         </div>
       </div>
     </footer>

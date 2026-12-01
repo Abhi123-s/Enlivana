@@ -1,0 +1,23 @@
+"use client";
+import { useEffect } from "react";
+import { useAuth } from "@/store/auth";
+import { useCart } from "@/store/cart";
+
+/** Restores the session when the app opens and keeps the cart in step with who is signed in. */
+export function Session() {
+  const init = useAuth((s) => s.init);
+  const userId = useAuth((s) => s.user?.id);
+
+  useEffect(() => {
+    // Left over from the demo version of the site
+    for (const key of ["enlivana-ops", "enlivana-cart", "enlivana-auth"]) localStorage.removeItem(key);
+    init();
+  }, [init]);
+
+  useEffect(() => {
+    if (userId) useCart.getState().load();
+    else useCart.getState().reset();
+  }, [userId]);
+
+  return null;
+}

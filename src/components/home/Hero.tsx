@@ -6,8 +6,8 @@ import { gsap, prefersReducedMotion } from "@/lib/gsap";
 
 const slides = [
   { eyebrow: "New arrivals", title: "Art by hand", cta: "Discover more", href: "/collections" },
-  { eyebrow: "Heritage classics", title: "Timeless Traditions", cta: "Discover more", href: "/collections?collection=heritage" },
-  { eyebrow: "Gifting", title: "Small works, great meaning", cta: "Discover more", href: "/collections?collection=gifting" },
+  { eyebrow: "Heritage classics", title: "Timeless Traditions", cta: "Discover more", href: "/collections" },
+  { eyebrow: "Gifting", title: "Small works, great meaning", cta: "Discover more", href: "/collections" },
 ];
 
 export function Hero() {
@@ -35,7 +35,7 @@ export function Hero() {
   const s = slides[i];
 
   return (
-    <section ref={root} className="relative h-[calc(100svh-64px)] min-h-[480px] overflow-hidden bg-ink text-white md:h-[calc(100svh-72px)]">
+    <section ref={root} className="relative h-[calc(100svh-48px)] min-h-[480px] overflow-hidden bg-ink text-white md:h-[calc(100svh-52px)]">
       <video
         className="absolute inset-0 h-full w-full object-cover"
         src="/videos/hero-motoxchange-1080p.mp4"

@@ -3,18 +3,18 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "@/lib/gsap";
-import { collections } from "@/data/catalog";
-import { useCart, summarize } from "@/store/cart";
+import { useCart, cartCount } from "@/store/cart";
+import { errorMessage } from "@/lib/api";
 import { useWishlist } from "@/store/wishlist";
 import { useAuth } from "@/store/auth";
 import { useUI } from "@/store/ui";
 import { useHydrated } from "@/lib/useHydrated";
 
 const links = [
-  { label: "Shop", href: "/collections" },
+  // { label: "Shop", href: "/collections" },
   { label: "Collections", href: "/collections" },
-  { label: "Artists", href: "/#artists" },
-  { label: "Art Advisory", href: "/#advisory" },
+  // { label: "Artists", href: "/#artists" },
+  // { label: "Art Advisory", href: "/#advisory" },
   { label: "About", href: "/#about" },
 ];
 
@@ -34,12 +34,13 @@ function Svg({ d }: { d: string }) {
 
 export function Header() {
   const hydrated = useHydrated();
-  const count = useCart((s) => summarize(s).count);
+  const count = useCart((s) => cartCount(s.cart));
   const openCart = useCart((s) => s.openDrawer);
   const wishCount = useWishlist((s) => s.handles.length);
   const { user, logout } = useAuth();
   const { menuOpen, setMenu, notify } = useUI();
   const [acct, setAcct] = useState(false);
+  const [active, setActive] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -76,16 +77,16 @@ export function Header() {
   return (
     <header className={`sticky top-0 z-40 bg-white text-ink transition-transform duration-300 ${hidden ? "-translate-y-full" : ""} ${scrolled ? "shadow-[0_1px_0_#e7e2da]" : ""}`}>
       <div className="border-b border-line">
-        <div className="container-x grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4 md:h-[72px]">
+        <div className="grid h-12 w-full grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 sm:px-6 md:h-[52px]">
           <div className="flex items-center">
-            <button className="-ml-1.5 p-1.5 hover:text-plum" aria-label="Open menu" onClick={() => setMenu(true)}>
+            <button className="-ml-1.5 p-1.5 hover:text-plum" aria-label="Open menu" onMouseEnter={() => setMenu(true)} onClick={() => setMenu(true)}>
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
                 <path d="M4 7h16M4 12h16M4 17h10" />
               </svg>
             </button>
           </div>
 
-          <Link href="/" className="font-display text-center text-xl tracking-[0.28em] text-plum-deep sm:text-2xl md:text-3xl" aria-label="Enlivana home">
+          <Link href="/" className="font-display text-center text-xl tracking-[0.28em] text-plum-deep sm:text-xl md:text-2xl" aria-label="Enlivana home">
             ENLIVANA
           </Link>
 
@@ -101,8 +102,20 @@ export function Header() {
                       <p className="px-4 pb-2 pt-1 text-xs text-muted">
                         Signed in as <span className="font-semibold capitalize text-ink">{user.name}</span>
                       </p>
+                      {user.role === "admin" && (
+                        <Link href="/admin" className="menu-item font-semibold text-plum" onClick={() => setAcct(false)}>
+                          Admin console
+                        </Link>
+                      )}
+                      {user.role === "seller" && (
+                        <Link href="/seller" className="menu-item font-semibold text-plum" onClick={() => setAcct(false)}>
+                          Seller portal
+                        </Link>
+                      )}
+                      <Link href="/account" className="menu-item" onClick={() => setAcct(false)}>My account</Link>
+                      <Link href="/orders" className="menu-item" onClick={() => setAcct(false)}>My orders</Link>
                       <Link href="/collections?wishlist=1" className="menu-item" onClick={() => setAcct(false)}>My wishlist ({wishCount})</Link>
-                      <button className="menu-item w-full text-left" onClick={() => { logout(); setAcct(false); notify("Signed out"); }}>
+                      <button className="menu-item w-full text-left" onClick={() => { setAcct(false); logout().then(() => notify("Signed out"), (e) => notify(errorMessage(e))); }}>
                         Sign out
                       </button>
                     </>
@@ -129,7 +142,7 @@ export function Header() {
 
       {/* menu drawer */}
       <div className={`fixed inset-0 z-50 bg-ink/40 transition-opacity ${menuOpen ? "opacity-100" : "pointer-events-none opacity-0"}`} onClick={() => setMenu(false)} />
-      <div ref={drawerRef} className="invisible fixed inset-y-0 left-0 z-50 flex w-[300px] max-w-[86vw] flex-col bg-white text-ink" aria-hidden={!menuOpen}>
+      <div ref={drawerRef} className="invisible fixed inset-y-0 left-0 z-50 flex w-[300px] max-w-[86vw] flex-col bg-white text-ink" aria-hidden={!menuOpen} onMouseLeave={() => setMenu(false)}>
         <div className="flex h-16 items-center justify-between border-b border-line px-5">
           <span className="font-display text-xl tracking-[0.25em] text-plum-deep">ENLIVANA</span>
           <button aria-label="Close menu" onClick={() => setMenu(false)} className="text-2xl leading-none">×</button>
@@ -137,12 +150,13 @@ export function Header() {
         <ul className="flex-1 overflow-y-auto px-5">
           {links.map((l) => (
             <li key={l.label} className="border-b border-line">
-              <Link href={l.href} onClick={() => setMenu(false)} className="block py-4 text-sm font-medium uppercase tracking-[0.18em]">{l.label}</Link>
-            </li>
-          ))}
-          {collections.slice(0, 4).map((c) => (
-            <li key={c.slug}>
-              <Link href={`/collections?collection=${c.slug}`} onClick={() => setMenu(false)} className="block py-2.5 pl-3 text-sm text-muted">{c.title}</Link>
+              <Link
+                href={l.href}
+                onClick={() => { setActive(l.label); setMenu(false); }}
+                className={`-mx-5 block px-5 py-4 text-sm font-medium uppercase tracking-[0.18em] transition-colors hover:bg-plum/5 ${active === l.label ? "border-l-2 border-plum bg-plum/10 text-plum-deep" : ""}`}
+              >
+                {l.label}
+              </Link>
             </li>
           ))}
         </ul>

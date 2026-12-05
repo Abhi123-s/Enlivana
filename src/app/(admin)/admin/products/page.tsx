@@ -57,7 +57,7 @@ export default function AdminProducts() {
           {a.status === "live" ? (
             <Button size="sm" variant="outline" onClick={() => setStatus(a, "hidden")}>Hide</Button>
           ) : (
-            <Button size="sm" onClick={() => setStatus(a, "live")}>Publish</Button>
+            <Button size="sm" disabled={!a.image} title={a.image ? undefined : "Add a photo first"} onClick={() => setStatus(a, "live")}>Publish</Button>
           )}
         </div>
       ),

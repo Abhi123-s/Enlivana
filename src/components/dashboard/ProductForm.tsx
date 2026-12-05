@@ -140,12 +140,12 @@ function Fields({ artForms, artwork, onChanged }: { artForms: ArtForm[]; artwork
           <>
             <div className="flex items-center gap-3">
               <StatusPill status={artwork.status!} />
-              <span className="text-sm text-muted">{artwork.status === "live" ? "Buyers can see this artwork." : "Hidden from buyers."}</span>
+              <span className="text-sm text-muted">{artwork.status === "live" ? "Buyers can see this artwork." : photos.length === 0 ? "Hidden from buyers. Add a photo to make it live." : "Hidden from buyers."}</span>
             </div>
             {artwork.status === "live" ? (
               <Button size="sm" variant="outline" onClick={() => setStatus("hidden")}>Hide</Button>
             ) : (
-              <Button size="sm" onClick={() => setStatus("live")}>Make live</Button>
+              <Button size="sm" disabled={photos.length === 0} title={photos.length === 0 ? "Add a photo first" : undefined} onClick={() => setStatus("live")}>Make live</Button>
             )}
           </>
         ) : (

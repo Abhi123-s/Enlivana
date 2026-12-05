@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { api, errorMessage } from "@/lib/api";
+import { api, ApiError, errorMessage } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import type { Address, Order } from "@/lib/types";
 import { payForOrder } from "@/lib/payment";
@@ -40,6 +40,11 @@ export function CartPage() {
       notify(errorMessage(err), "error");
       setPlacing(false);
       load();
+      // An unpaid order with a payment already started must be paid or cancelled first: take the buyer to it
+      if (err instanceof ApiError && err.code === "PENDING_ORDER_EXISTS") {
+        const orderId = (err.details as unknown as { orderId?: number } | undefined)?.orderId;
+        if (orderId) router.push(`/orders/${orderId}`);
+      }
       return;
     }
     // The order now exists; whatever happens to the payment, it can be retried from its page
@@ -147,7 +152,7 @@ export function CartPage() {
             <p className="eyebrow border-b border-line pb-3">Order summary</p>
             <label className="mt-5 flex cursor-pointer items-center gap-3 bg-sand px-3 py-3 text-sm">
               <input type="checkbox" checked={giftWrap} disabled={busy} onChange={(e) => setGiftWrap(e.target.checked)} className="accent-plum" />
-              <span>Gift wrap + note · <Price paise={GIFT_WRAP_PRICE} className="font-semibold" /></span>
+              <span>Gift wrap · <Price paise={GIFT_WRAP_PRICE} className="font-semibold" /></span>
             </label>
 
             <dl className="mt-6 space-y-3 border-t border-line pt-5 text-sm">

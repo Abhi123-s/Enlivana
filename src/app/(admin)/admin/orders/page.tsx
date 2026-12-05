@@ -117,7 +117,15 @@ function OrderPanel({ id, onClose, onChanged }: { id: number; onClose: () => voi
         danger
         confirmLabel="Yes"
         title={`Mark this order ${confirm}?`}
-        message={confirm === "refunded" ? "This only records the refund. Return the money in the Razorpay dashboard." : "The stock is given back."}
+        message={
+          confirm === "refunded"
+            ? `This only records the refund. Return the money in the Razorpay dashboard. ${
+                order && (order.status === "shipped" || order.status === "delivered")
+                  ? "The stock is NOT given back, because the piece has already shipped. Adjust the stock by hand if it comes back."
+                  : "The stock is given back."
+              }`
+            : "The stock is given back."
+        }
         onConfirm={() => { if (confirm) move(confirm); }}
       />
     </>

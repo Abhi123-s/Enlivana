@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useId } from "react";
+import { useEffect, useId, useState } from "react";
+import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
 
 /* ---------- Buttons ---------- */
@@ -72,9 +73,9 @@ export function CardHeader({ title, subtitle, action }: { title: string; subtitl
   );
 }
 
-export function StatCard({ label, value, delta, icon, hint, children }: { label: string; value: string; delta?: number; icon: IconName; hint?: string; children?: React.ReactNode }) {
-  return (
-    <Card className="relative overflow-hidden">
+export function StatCard({ label, value, delta, icon, hint, href, children }: { label: string; value: string; delta?: number; icon: IconName; hint?: string; href?: string; children?: React.ReactNode }) {
+  const card = (
+    <Card className={`relative overflow-hidden ${href ? "transition hover:-translate-y-0.5 hover:shadow-md" : ""}`}>
       <div className="flex items-start justify-between">
         <p className="eyebrow !text-muted">{label}</p>
         <span className="flex h-8 w-8 items-center justify-center bg-sand text-plum-deep"><Icon name={icon} size={16} /></span>
@@ -92,6 +93,7 @@ export function StatCard({ label, value, delta, icon, hint, children }: { label:
       {children && <div className="mt-3">{children}</div>}
     </Card>
   );
+  return href ? <Link href={href} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-plum">{card}</Link> : card;
 }
 
 /* ---------- Form controls ---------- */
@@ -108,6 +110,24 @@ export function FormField({ label, hint, error, children }: { label: string; hin
 }
 export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${control} ${props.className ?? ""}`} />;
+}
+/** A password box with an eye button to show or hide what was typed. */
+export function PasswordInput(props: Omit<React.InputHTMLAttributes<HTMLInputElement>, "type">) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="relative">
+      <input {...props} type={shown ? "text" : "password"} className={`${control} pr-10 ${props.className ?? ""}`} />
+      <button
+        type="button"
+        onClick={() => setShown((v) => !v)}
+        aria-label={shown ? "Hide password" : "Show password"}
+        aria-pressed={shown}
+        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-ink/50 hover:text-ink"
+      >
+        <Icon name={shown ? "eyeOff" : "eye"} size={18} />
+      </button>
+    </div>
+  );
 }
 export function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return <textarea rows={4} {...props} className={`${control} resize-y ${props.className ?? ""}`} />;

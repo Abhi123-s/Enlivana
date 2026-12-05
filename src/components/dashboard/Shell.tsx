@@ -95,7 +95,7 @@ export function DashboardShell({ title, nav, children }: ShellProps) {
         </div>
       )}
 
-      <div className="lg:pl-64">
+      <div className="min-w-0 overflow-x-clip lg:pl-64">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-white/90 px-4 backdrop-blur sm:px-6">
           <button onClick={() => setOpen(true)} aria-label="Open menu" className="p-2 hover:bg-sand lg:hidden"><Icon name="menu" /></button>
           <p className="font-display text-xl">{current?.label ?? title}</p>
@@ -114,14 +114,14 @@ export function DashboardShell({ title, nav, children }: ShellProps) {
                   <div className="absolute right-0 top-full z-50 mt-1 w-52 border border-line bg-white py-2 shadow-xl">
                     <Link href="/account" className="menu-item" onClick={() => setProfile(false)}>My account</Link>
                     <Link href="/collections" className="menu-item" onClick={() => setProfile(false)}>View storefront</Link>
-                    <button className="menu-item w-full text-left" onClick={() => logout().then(() => { notify("Signed out"); router.push("/login"); }, (e) => notify(errorMessage(e)))}>Sign out</button>
+                    <button className="menu-item w-full text-left" onClick={() => logout().then(() => { notify("Signed out"); router.push("/login"); }, (e) => notify(errorMessage(e), "error"))}>Sign out</button>
                   </div>
                 </>
               )}
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+        <main className="w-full min-w-0 px-4 py-6 sm:px-6 sm:py-8">{children}</main>
       </div>
     </div>
   );

@@ -29,7 +29,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
     try {
       notify(await work());
     } catch (err) {
-      notify(errorMessage(err));
+      notify(errorMessage(err), "error");
     }
     setBusy(false);
     reload();

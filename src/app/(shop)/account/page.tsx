@@ -7,7 +7,7 @@ import type { Address, Profile } from "@/lib/types";
 import { useAuth } from "@/store/auth";
 import { useUI } from "@/store/ui";
 import { addressLines, AddressForm } from "@/components/account/AddressForm";
-import { Badge, Button, FormField, Input } from "@/components/ui/Kit";
+import { Badge, Button, FormField, Input, PasswordInput } from "@/components/ui/Kit";
 import { Notice } from "@/components/ui/Notice";
 
 /** Runs a change and reports the result in a toast. */
@@ -18,7 +18,7 @@ function useRun() {
       await work();
       notify(done);
     } catch (err) {
-      notify(errorMessage(err));
+      notify(errorMessage(err), "error");
     }
   };
 }
@@ -116,25 +116,32 @@ function Addresses() {
 }
 
 function PasswordForm() {
-  const run = useRun();
   const changePassword = useAuth((s) => s.changePassword);
+  const notify = useUI((s) => s.notify);
   const [pw, setPw] = useState({ current: "", next: "" });
+  const [error, setError] = useState("");
 
   return (
     <form
       className="space-y-4"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        run(async () => {
+        setError("");
+        try {
           await changePassword(pw.current, pw.next);
           setPw({ current: "", next: "" });
-        }, "Password changed. Other devices were signed out");
+          notify("Password changed. Other devices were signed out");
+        } catch (err) {
+          const message = errorMessage(err);
+          setError(message); // shown next to the form
+          notify(message, "error"); // and as a pop-up
+        }
       }}
     >
       <h2 className="eyebrow">Change password</h2>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Current password"><Input type="password" required autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></FormField>
-        <FormField label="New password" hint="At least 10 characters"><Input type="password" required minLength={10} autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></FormField>
+        <FormField label="Current password" error={error}><PasswordInput required autoComplete="current-password" value={pw.current} onChange={(e) => { setError(""); setPw({ ...pw, current: e.target.value }); }} /></FormField>
+        <FormField label="New password" hint="At least 10 characters"><PasswordInput required minLength={10} autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></FormField>
       </div>
       <Button type="submit">Change password</Button>
     </form>

@@ -12,7 +12,7 @@ import { Price } from "@/components/ui/Price";
 export const isSoldOut = (a: Artwork) => a.fulfilment === "ready-to-ship" && a.stock === 0;
 export const sizeLabel = (a: Artwork) => (a.width && a.height ? `${a.width}″ × ${a.height}″` : null);
 
-export function ProductCard({ art, reveal = true }: { art: Artwork; reveal?: boolean }) {
+export function ProductCard({ art, reveal = true, compact = false }: { art: Artwork; reveal?: boolean; compact?: boolean }) {
   const add = useCart((s) => s.add);
   const wished = useWishlist((s) => s.handles.includes(art.handle));
   const toggle = useWishlist((s) => s.toggle);
@@ -23,8 +23,8 @@ export function ProductCard({ art, reveal = true }: { art: Artwork; reveal?: boo
   const soldOut = isSoldOut(art);
 
   return (
-    <article {...(reveal ? { "data-reveal": "" } : {})} className="group relative flex flex-col">
-      <Link href={`/products/${art.handle}`} className="relative block aspect-[3/4] overflow-hidden bg-sand" aria-label={art.title}>
+    <article {...(reveal ? { "data-reveal": "" } : {})} className="group relative flex flex-col bg-plum/[0.06] transition-colors hover:bg-plum/10">
+      <Link href={`/products/${art.handle}`} className={`relative block overflow-hidden bg-sand ${compact ? "aspect-square" : "aspect-[3/4]"}`} aria-label={art.title}>
         <div className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.05]">
           <ArtImage url={art.image} alt={art.title} />
         </div>
@@ -57,18 +57,24 @@ export function ProductCard({ art, reveal = true }: { art: Artwork; reveal?: boo
         </svg>
       </button>
 
-      <div className="flex flex-1 flex-col border-b border-line pb-4 pt-4">
+      <div className={`flex flex-1 flex-col px-3 ${compact ? "pb-3 pt-3" : "pb-4 pt-4"}`}>
         <p className="eyebrow">{[art.artForm, sizeLabel(art)].filter(Boolean).join(" · ")}</p>
-        <Link href={`/products/${art.handle}`} className="font-display mt-1.5 line-clamp-1 text-xl text-ink hover:text-plum">
-          {art.title}
-        </Link>
-        <p className="mt-0.5 text-[13px] text-muted">{art.state}</p>
-        <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <Price paise={art.price} className="text-[15px] font-semibold text-ink" />
-          {art.compareAt && <Price paise={art.compareAt} className="text-[13px] text-muted line-through" />}
-          {save > 0 && <span className="text-[11px] font-semibold text-emerald-700">Save {save}%</span>}
+        <div className="mt-1.5 flex items-baseline justify-between gap-3">
+          <Link href={`/products/${art.handle}`} className="font-display min-w-0 flex-1 truncate text-xl text-ink hover:text-plum" title={art.title}>
+            {art.title}
+          </Link>
+          <Price paise={art.price} className="shrink-0 whitespace-nowrap text-[15px] font-semibold text-ink" />
         </div>
-        <button disabled={soldOut} onClick={() => add(art.id)} className="btn-outline mt-4 w-full disabled:cursor-not-allowed disabled:opacity-40">
+        <div className="mt-0.5 flex items-baseline justify-between gap-3 text-[13px] text-muted">
+          <p className="min-w-0 truncate">{art.state}</p>
+          {(art.compareAt || save > 0) && (
+            <p className="flex shrink-0 items-baseline gap-2 whitespace-nowrap">
+              {art.compareAt && <Price paise={art.compareAt} className="text-muted line-through" />}
+              {save > 0 && <span className="text-[11px] font-semibold text-emerald-700">Save {save}%</span>}
+            </p>
+          )}
+        </div>
+        <button disabled={soldOut} onClick={() => add(art.id)} className={`btn-outline w-full disabled:cursor-not-allowed disabled:opacity-40 ${compact ? "mt-3" : "mt-4"}`}>
           {soldOut ? "Sold out" : "Add to cart"}
         </button>
       </div>

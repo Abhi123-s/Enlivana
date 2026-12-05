@@ -115,7 +115,7 @@ export function Header() {
                       <Link href="/account" className="menu-item" onClick={() => setAcct(false)}>My account</Link>
                       <Link href="/orders" className="menu-item" onClick={() => setAcct(false)}>My orders</Link>
                       <Link href="/collections?wishlist=1" className="menu-item" onClick={() => setAcct(false)}>My wishlist ({wishCount})</Link>
-                      <button className="menu-item w-full text-left" onClick={() => { setAcct(false); logout().then(() => notify("Signed out"), (e) => notify(errorMessage(e))); }}>
+                      <button className="menu-item w-full text-left" onClick={() => { setAcct(false); logout().then(() => notify("Signed out"), (e) => notify(errorMessage(e), "error")); }}>
                         Sign out
                       </button>
                     </>

@@ -5,6 +5,7 @@ import type { ArtForm, Artwork } from "@/lib/types";
 import { ArtImage } from "@/components/ui/ArtImage";
 import { Notice } from "@/components/ui/Notice";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { Price } from "@/components/ui/Price";
 import { ProductCard } from "@/components/shop/ProductCard";
 
 export function ArtformTiles() {
@@ -13,7 +14,7 @@ export function ArtformTiles() {
   const artworks = useApi<Artwork[]>("/artworks", { limit: 50 });
 
   return (
-    <div className="container-x py-20">
+    <div className="container-x py-12 sm:py-16 lg:py-20">
       <SectionHeading eyebrow="Shop by tradition" title="Explore artforms" action="All collections" href="/collections" />
       {artForms.error ? (
         <Notice error={artForms.error} onRetry={artForms.reload} />
@@ -22,17 +23,30 @@ export function ArtformTiles() {
       ) : artForms.data.length === 0 ? (
         <Notice>New art forms are on the way.</Notice>
       ) : (
-        <div className="grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-6">
           {artForms.data.map((f) => (
-            <Link key={f.slug} href={`/collections?artForm=${f.slug}`} className="group bg-white p-4">
+            <Link
+              key={f.slug}
+              href={`/collections?artForm=${f.slug}`}
+              className="group flex flex-col border border-line bg-white p-3 transition-shadow hover:shadow-md sm:p-4"
+            >
               <div className="aspect-square overflow-hidden bg-sand">
                 <div className="h-full w-full transition-transform duration-700 group-hover:scale-105">
                   <ArtImage url={f.image ?? artworks.data?.find((a) => a.artFormSlug === f.slug)?.image} alt={f.name} />
                 </div>
               </div>
-              <p className="font-display mt-3 text-xl">{f.name}</p>
-              <p className="text-xs text-muted">{f.state}</p>
-              <p className="mt-1 hidden text-xs text-muted md:block">{f.description}</p>
+              {(() => {
+                const prices = (artworks.data ?? []).filter((a) => a.artFormSlug === f.slug).map((a) => a.price);
+                const from = prices.length ? Math.min(...prices) : null;
+                return (
+                  <div className="mt-3 flex items-baseline justify-between gap-2">
+                    <p className="font-display min-w-0 truncate text-xl">{f.name}</p>
+                    {from !== null && (
+                      <Price paise={from} className="shrink-0 whitespace-nowrap text-[15px] font-semibold text-ink" />
+                    )}
+                  </div>
+                );
+              })()}
             </Link>
           ))}
         </div>

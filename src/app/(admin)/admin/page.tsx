@@ -20,10 +20,10 @@ export default function AdminDashboard() {
     <>
       <PageHeader title="Overview" subtitle="What needs your attention." actions={<Link href="/admin/orders" className="btn-outline !h-10">View orders</Link>} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Orders" value={count(orders)} icon="orders" hint="all time" />
-        <StatCard label="Paid, to process" value={count(toShip)} icon="truck" hint="waiting for you" />
-        <StatCard label="Live artworks" value={count(live)} icon="image" hint="visible in the shop" />
-        <StatCard label="Customers" value={count(customers)} icon="users" hint="registered buyers" />
+        <StatCard label="Orders" value={count(orders)} icon="orders" hint="all time" href="/admin/orders" />
+        <StatCard label="Paid, to process" value={count(toShip)} icon="truck" hint="waiting for you" href="/admin/orders" />
+        <StatCard label="Live artworks" value={count(live)} icon="image" hint="visible in the shop" href="/admin/products" />
+        <StatCard label="Customers" value={count(customers)} icon="users" hint="registered buyers" href="/admin/customers" />
       </div>
 
       <Card pad={false} className="mt-6">

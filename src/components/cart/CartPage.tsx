@@ -37,7 +37,7 @@ export function CartPage() {
     try {
       order = await api<Order>("/orders", { method: "POST", body: { addressId, idempotencyKey } });
     } catch (err) {
-      notify(errorMessage(err));
+      notify(errorMessage(err), "error");
       setPlacing(false);
       load();
       return;
@@ -47,7 +47,7 @@ export function CartPage() {
       const paid = await payForOrder(order, user.email);
       notify(paid ? "Payment received. Thank you!" : "Order saved. You can pay from the order page");
     } catch (err) {
-      notify(errorMessage(err));
+      notify(errorMessage(err), "error");
     }
     await load();
     router.push(`/orders/${order.id}`);

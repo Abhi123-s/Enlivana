@@ -6,7 +6,7 @@ import { fmtDate } from "@/lib/format";
 import type { UserAccount } from "@/lib/types";
 import { useUI } from "@/store/ui";
 import { PageHeader } from "@/components/dashboard/Shell";
-import { Avatar, Badge, Button, Card, ConfirmDialog, FormField, Input, Modal, SearchInput, StatusPill, Tabs } from "@/components/ui/Kit";
+import { Avatar, Badge, Button, Card, ConfirmDialog, FormField, Input, Modal, PasswordInput, SearchInput, StatusPill, Tabs } from "@/components/ui/Kit";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Notice } from "@/components/ui/Notice";
 import { Pager } from "@/components/ui/Pager";
@@ -36,7 +36,7 @@ export default function AdminUsers() {
       notify(to === "blocked" ? "User blocked" : "User unblocked");
       list.reload();
     } catch (err) {
-      notify(errorMessage(err));
+      notify(errorMessage(err), "error");
     }
   };
 
@@ -129,7 +129,7 @@ function UserModal({ user, onClose, onSaved }: { user?: UserAccount; onClose: ()
         <FormField label="Phone (optional)"><Input value={f.phone} onChange={set("phone")} autoComplete="off" /></FormField>
         {(!user || user.role === "seller") && (
           <FormField label={user ? "New password (optional)" : "Temporary password"} hint="At least 10 characters. Give it to the seller privately; they can change it under My account.">
-            <Input type="password" required={!user} minLength={10} value={f.password} onChange={set("password")} autoComplete="new-password" />
+            <PasswordInput required={!user} minLength={10} value={f.password} onChange={set("password")} autoComplete="new-password" />
           </FormField>
         )}
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}

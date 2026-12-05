@@ -29,7 +29,7 @@ export const useCart = create<CartState>()((set, get) => {
       set({ cart: await work() });
       return true;
     } catch (err) {
-      useUI.getState().notify(errorMessage(err));
+      useUI.getState().notify(errorMessage(err), "error");
       return false;
     } finally {
       set({ busy: false });
@@ -44,7 +44,7 @@ export const useCart = create<CartState>()((set, get) => {
       try {
         set({ cart: await api<Cart>("/cart") });
       } catch (err) {
-        useUI.getState().notify(errorMessage(err));
+        useUI.getState().notify(errorMessage(err), "error");
       }
     },
     reset: () => set({ cart: null, drawerOpen: false }),

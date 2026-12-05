@@ -74,7 +74,7 @@ function OrderPanel({ id, onClose, onChanged }: { id: number; onClose: () => voi
       reload();
       onChanged();
     } catch (err) {
-      notify(errorMessage(err));
+      notify(errorMessage(err), "error");
     }
   };
 

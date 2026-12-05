@@ -14,9 +14,19 @@ export class ApiError extends Error {
   }
 }
 
+/** Plain-language messages for error codes the API returns. */
+const friendly: Record<string, string> = {
+  WRONG_PASSWORD: "Your current password is incorrect. Please try again.",
+  NETWORK: "Cannot reach the server. Check your connection and try again.",
+  NOT_LOGGED_IN: "Please sign in to continue.",
+};
+
 /** A message that is safe to show, including which fields were wrong. */
 export function errorMessage(err: unknown) {
-  if (err instanceof ApiError && err.details?.length) return err.details.map((d) => `${d.field}: ${d.message}`).join(". ");
+  if (err instanceof ApiError) {
+    if (err.details?.length) return err.details.map((d) => `${d.field}: ${d.message}`).join(". ");
+    if (friendly[err.code]) return friendly[err.code];
+  }
   return err instanceof Error ? err.message : "Something went wrong";
 }
 

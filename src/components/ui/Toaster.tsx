@@ -1,35 +1,44 @@
 "use client";
-import { useEffect, useRef } from "react";
-import { gsap } from "@/lib/gsap";
-import { useUI } from "@/store/ui";
+import { useEffect } from "react";
+import { useUI, type Toast } from "@/store/ui";
+import { Icon } from "./Icon";
 
-export function Toaster() {
-  const toast = useUI((s) => s.toast);
+const look = {
+  success: { bar: "border-l-emerald-600", icon: "check" as const, tint: "text-emerald-600", ms: 3500 },
+  error: { bar: "border-l-red-600", icon: "alert" as const, tint: "text-red-600", ms: 6000 },
+  info: { bar: "border-l-plum", icon: "bell" as const, tint: "text-plum", ms: 3500 },
+};
+
+function ToastItem({ toast }: { toast: Toast }) {
   const dismiss = useUI((s) => s.dismissToast);
-  const ref = useRef<HTMLDivElement>(null);
+  const l = look[toast.type];
 
   useEffect(() => {
-    if (!toast || !ref.current) return;
-    const tl = gsap.timeline({ onComplete: dismiss });
-    tl.fromTo(ref.current, { y: 30, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.35, ease: "power3.out" }).to(ref.current, {
-      y: 20,
-      autoAlpha: 0,
-      duration: 0.3,
-      delay: 2,
-    });
-    return () => {
-      tl.kill();
-    };
-  }, [toast, dismiss]);
+    const t = setTimeout(() => dismiss(toast.id), l.ms);
+    return () => clearTimeout(t);
+  }, [toast.id, l.ms, dismiss]);
 
   return (
     <div
-      ref={ref}
-      role="status"
-      aria-live="polite"
-      className="invisible fixed bottom-20 left-1/2 z-[70] -translate-x-1/2 bg-ink px-5 py-3 text-sm text-white opacity-0 shadow-lg lg:bottom-6"
+      role={toast.type === "error" ? "alert" : "status"}
+      className={`toast-in pointer-events-auto flex w-full items-start gap-3 border border-line border-l-4 ${l.bar} bg-white px-4 py-3 text-sm text-ink shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)]`}
     >
-      {toast?.message}
+      <Icon name={l.icon} size={18} className={`mt-px ${l.tint}`} strokeWidth={2} />
+      <p className="flex-1 leading-snug">{toast.message}</p>
+      <button onClick={() => dismiss(toast.id)} aria-label="Dismiss" className="-mr-1 p-0.5 text-ink/50 hover:text-ink">
+        <Icon name="close" size={16} />
+      </button>
+    </div>
+  );
+}
+
+export function Toaster() {
+  const toasts = useUI((s) => s.toasts);
+  return (
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-20 z-[90] flex flex-col items-center gap-2 sm:left-auto sm:right-6 sm:w-[380px] lg:bottom-6">
+      {toasts.map((t) => (
+        <ToastItem key={t.id} toast={t} />
+      ))}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useAuth, homeForRole } from "@/store/auth";
 import { useUI } from "@/store/ui";
 import { errorMessage } from "@/lib/api";
+import { Icon } from "@/components/ui/Icon";
 
 export function LoginForm() {
   const params = useSearchParams();
@@ -48,7 +49,9 @@ export function LoginForm() {
       const allowed = !!next && /^\/(?![\/\\])/.test(next) && (user.role === "admin" || !next.startsWith("/admin"));
       router.push(allowed ? next! : homeForRole(user.role));
     } catch (error) {
-      setErrors({ form: errorMessage(error) });
+      const message = errorMessage(error);
+      setErrors({ form: message });
+      notify(message, "error");
       setBusy(false);
     }
   };
@@ -112,17 +115,32 @@ export function LoginForm() {
 }
 
 function Field({ label, value, onChange, error, type = "text", autoComplete }: { label: string; value: string; onChange: (v: string) => void; error?: string; type?: string; autoComplete?: string }) {
+  const [shown, setShown] = useState(false);
+  const isPassword = type === "password";
   return (
     <label data-in className="block">
       <span className="eyebrow">{label}</span>
-      <input
-        type={type}
-        value={value}
-        autoComplete={autoComplete}
-        onChange={(e) => onChange(e.target.value)}
-        aria-invalid={!!error}
-        className={`mt-1 w-full border-b bg-transparent py-2 text-[15px] outline-none transition focus:border-plum ${error ? "border-red-600" : "border-ink/30"}`}
-      />
+      <div className="relative">
+        <input
+          type={isPassword && shown ? "text" : type}
+          value={value}
+          autoComplete={autoComplete}
+          onChange={(e) => onChange(e.target.value)}
+          aria-invalid={!!error}
+          className={`mt-1 w-full border-b bg-transparent py-2 text-[15px] outline-none transition focus:border-plum ${isPassword ? "pr-9" : ""} ${error ? "border-red-600" : "border-ink/30"}`}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShown((v) => !v)}
+            aria-label={shown ? "Hide password" : "Show password"}
+            aria-pressed={shown}
+            className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-ink/50 hover:text-ink"
+          >
+            <Icon name={shown ? "eyeOff" : "eye"} size={18} />
+          </button>
+        )}
+      </div>
       {error && <span className="mt-1 block text-xs text-red-600">{error}</span>}
     </label>
   );

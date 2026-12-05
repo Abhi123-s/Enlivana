@@ -28,7 +28,7 @@ export default function AdminProducts() {
       notify(status === "live" ? `${a.title} is now live` : `${a.title} is hidden from buyers`);
       list.reload();
     } catch (err) {
-      notify(errorMessage(err));
+      notify(errorMessage(err), "error");
     }
   };
 

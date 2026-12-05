@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useGSAP } from "@gsap/react";
@@ -89,7 +88,6 @@ export function CollectionView() {
     ...(f.wishlist ? [{ k: "wishlist", label: "Wishlist" }] : []),
   ];
   const title = f.wishlist ? "Your wishlist" : (artForm?.name ?? "All artworks");
-  const blurb = artForm?.description ?? "Handmade works from across India.";
 
   useGSAP(
     () => {
@@ -123,30 +121,21 @@ export function CollectionView() {
 
   return (
     <>
-      <div className="border-b border-line bg-sand/50">
-        <div className="container-x py-10 md:py-14">
-          <nav className="mb-4 text-xs text-muted" aria-label="Breadcrumb">
-            <Link href="/" className="hover:text-plum">Home</Link> / <span className="text-ink">{title}</span>
-          </nav>
-          <p className="eyebrow">Collection</p>
-          <h1 className="font-display mt-2 text-5xl md:text-6xl">{title}</h1>
-          <p className="mt-3 max-w-xl text-muted">{blurb}</p>
-        </div>
-      </div>
+      <h1 className="sr-only">{title}</h1>
 
-      <div className="container-x grid gap-10 py-8 lg:grid-cols-[260px_1fr]">
-        <aside className="hidden lg:block">
+      <div className="grid w-full gap-4 px-3 py-4 sm:px-4 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-6 lg:px-5">
+        <aside className="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-2">
           <p className="eyebrow mb-5 border-b border-ink pb-3">Filters</p>
           {filters("side")}
         </aside>
 
-        <div>
-          <div className="mb-6 flex items-center justify-between gap-3 border-b border-line pb-4">
-            <button onClick={() => setDrawer(true)} className="btn-outline lg:hidden">Filters</button>
-            <p className="text-sm text-muted" aria-live="polite">{loading ? "Loading…" : `${total} artworks`}</p>
+        <div className="min-w-0">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-3 border-b border-line pb-4 sm:mb-6">
+            <div className="lg:hidden"><button onClick={() => setDrawer(true)} className="btn-outline">Filters</button></div>
+            <p className="order-last w-full text-sm text-muted sm:order-none sm:w-auto" aria-live="polite">{loading ? "Loading…" : `${total} artworks`}</p>
             <label className="flex items-center gap-2 text-sm">
               <span className="hidden text-muted sm:inline">Sort</span>
-              <select value={f.sort} onChange={(e) => set({ sort: e.target.value === "newest" ? null : e.target.value })} className="border border-line bg-white px-3 py-2 text-sm outline-none focus:border-plum">
+              <select value={f.sort} onChange={(e) => set({ sort: e.target.value === "newest" ? null : e.target.value })} className="max-w-[10rem] border border-line bg-white px-3 py-2 text-sm outline-none focus:border-plum sm:max-w-none">
                 {sorts.map((s) => (
                   <option key={s.v} value={s.v}>{s.l}</option>
                 ))}
@@ -176,9 +165,9 @@ export function CollectionView() {
               {query && <button onClick={() => router.replace(pathname)} className="btn-primary mt-6">Reset filters</button>}
             </div>
           ) : (
-            <div ref={grid} className="grid grid-cols-2 gap-x-4 gap-y-10 xl:grid-cols-3 xl:gap-x-7">
+            <div ref={grid} className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4 2xl:grid-cols-5">
               {results.map((a) => (
-                <ProductCard key={a.handle} art={a} reveal={false} />
+                <ProductCard key={a.handle} art={a} reveal={false} compact />
               ))}
             </div>
           )}

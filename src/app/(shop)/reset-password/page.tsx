@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { api, errorMessage } from "@/lib/api";
-import { Button, FormField, Input } from "@/components/ui/Kit";
+import { Button, FormField, PasswordInput } from "@/components/ui/Kit";
 
 /** Opened from the reset link, which carries a one-time token. */
 function ResetForm() {
@@ -28,7 +28,7 @@ function ResetForm() {
   return (
     <form onSubmit={submit} className="mt-6 space-y-4">
       <FormField label="New password" hint="At least 10 characters" error={error}>
-        <Input type="password" required minLength={10} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <PasswordInput required minLength={10} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       </FormField>
       <Button type="submit">Set new password</Button>
     </form>

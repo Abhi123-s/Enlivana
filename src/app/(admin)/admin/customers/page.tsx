@@ -26,7 +26,7 @@ export default function AdminCustomers() {
       notify(to === "blocked" ? "Customer blocked" : "Customer unblocked");
       list.reload();
     } catch (err) {
-      notify(errorMessage(err));
+      notify(errorMessage(err), "error");
     }
   };
 

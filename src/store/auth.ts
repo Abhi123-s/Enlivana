@@ -1,5 +1,6 @@
 "use client";
 import { create } from "zustand";
+import { useUI } from "@/store/ui";
 import { api, refreshSession, setAccessToken, setSignedOutHandler, type Session, type User } from "@/lib/api";
 
 export type { User };
@@ -33,7 +34,8 @@ export const useAuth = create<AuthState>()((set) => {
         const session = await refreshSession();
         set({ user: session?.user ?? null, ready: true });
       } catch {
-        set({ user: null, ready: true }); // API unreachable: behave as signed out
+        set({ user: null, ready: true }); // API unreachable: behave as signed out, but say why
+        useUI.getState().notify("Cannot reach the server. Please check your connection and reload.", "error");
       }
     },
     login: async (email, password) => start(await api<Session>("/auth/login", { method: "POST", body: { email, password } })),

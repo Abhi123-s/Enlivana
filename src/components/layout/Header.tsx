@@ -44,7 +44,35 @@ export function Header() {
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
+  const acctRef = useRef<HTMLDivElement>(null);
   const lastY = useRef(0);
+
+  // Hover only exists on a mouse. A touch screen "hovers" at the moment of a tap, which used to open
+  // the account menu and the tap's click then closed it again.
+  const canHover = () => typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches;
+
+  // Close the account menu on a click elsewhere or Esc
+  useEffect(() => {
+    if (!acct) return;
+    const onPress = (e: MouseEvent) => {
+      if (acctRef.current && !acctRef.current.contains(e.target as Node)) setAcct(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAcct(false);
+    };
+    document.addEventListener("mousedown", onPress);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPress);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [acct]);
+
+  const signOut = () => {
+    setAcct(false);
+    setMenu(false);
+    logout().then(() => notify("Signed out"), (e) => notify(errorMessage(e), "error"));
+  };
 
   useEffect(() => {
     const onScroll = () => {
@@ -91,8 +119,14 @@ export function Header() {
           </Link>
 
           <div className="flex items-center justify-end gap-0.5 sm:gap-3">
-            <div className="relative" onMouseLeave={() => setAcct(false)}>
-              <button aria-label="Account" className="p-1.5 hover:text-plum" onClick={() => setAcct((v) => !v)} onMouseEnter={() => setAcct(true)}>
+            <div ref={acctRef} className="relative" onMouseLeave={() => canHover() && setAcct(false)}>
+              <button
+                aria-label="Account"
+                aria-expanded={acct}
+                className="p-1.5 hover:text-plum"
+                onClick={() => setAcct((v) => (canHover() ? true : !v))}
+                onMouseEnter={() => canHover() && setAcct(true)}
+              >
                 <Svg d={paths.user} />
               </button>
               {acct && (
@@ -115,7 +149,7 @@ export function Header() {
                       <Link href="/account" className="menu-item" onClick={() => setAcct(false)}>My account</Link>
                       <Link href="/orders" className="menu-item" onClick={() => setAcct(false)}>My orders</Link>
                       <Link href="/collections?wishlist=1" className="menu-item" onClick={() => setAcct(false)}>My wishlist ({wishCount})</Link>
-                      <button className="menu-item w-full text-left" onClick={() => { setAcct(false); logout().then(() => notify("Signed out"), (e) => notify(errorMessage(e), "error")); }}>
+                      <button className="menu-item w-full text-left" onClick={signOut}>
                         Sign out
                       </button>
                     </>
@@ -160,10 +194,21 @@ export function Header() {
             </li>
           ))}
         </ul>
-        <div className="flex items-center justify-between border-t border-line p-5 text-sm">
-          <Link href="/login" onClick={() => setMenu(false)} className="font-medium capitalize text-plum">
-            {hydrated && user ? `Hi, ${user.name}` : "Sign in"}
-          </Link>
+        <div className="border-t border-line p-5 text-sm">
+          {hydrated && user ? (
+            <>
+              <p className="mb-3 font-medium capitalize text-plum">Hi, {user.name}</p>
+              <div className="flex flex-col items-start gap-3">
+                {user.role === "admin" && <Link href="/admin" onClick={() => setMenu(false)} className="font-semibold text-plum">Admin console</Link>}
+                {user.role === "seller" && <Link href="/seller" onClick={() => setMenu(false)} className="font-semibold text-plum">Seller portal</Link>}
+                <Link href="/account" onClick={() => setMenu(false)}>My account</Link>
+                <Link href="/orders" onClick={() => setMenu(false)}>My orders</Link>
+                <button className="text-left" onClick={signOut}>Sign out</button>
+              </div>
+            </>
+          ) : (
+            <Link href="/login" onClick={() => setMenu(false)} className="font-medium text-plum">Sign in</Link>
+          )}
         </div>
       </div>
     </header>

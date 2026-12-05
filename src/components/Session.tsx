@@ -7,6 +7,7 @@ import { useCart } from "@/store/cart";
 export function Session() {
   const init = useAuth((s) => s.init);
   const userId = useAuth((s) => s.user?.id);
+  const role = useAuth((s) => s.user?.role);
 
   useEffect(() => {
     // Left over from the demo version of the site
@@ -15,9 +16,10 @@ export function Session() {
   }, [init]);
 
   useEffect(() => {
-    if (userId) useCart.getState().load();
+    // Only buyers have a cart; admin and seller pages should not call it
+    if (userId && role === "buyer") useCart.getState().load();
     else useCart.getState().reset();
-  }, [userId]);
+  }, [userId, role]);
 
   return null;
 }

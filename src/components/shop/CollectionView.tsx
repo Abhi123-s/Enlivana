@@ -132,7 +132,7 @@ export function CollectionView() {
         <div className="min-w-0">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-3 border-b border-line pb-4 sm:mb-6">
             <div className="lg:hidden"><button onClick={() => setDrawer(true)} className="btn-outline">Filters</button></div>
-            <p className="order-last w-full text-sm text-muted sm:order-none sm:w-auto" aria-live="polite">{loading ? "Loading…" : `${total} artworks`}</p>
+            <p className="order-last w-full text-sm text-muted sm:order-none sm:w-auto" aria-live="polite">{loading ? "Loading…" : !f.wishlist && list.error ? "" : `${total} artworks`}</p>
             <label className="flex items-center gap-2 text-sm">
               <span className="hidden text-muted sm:inline">Sort</span>
               <select value={f.sort} onChange={(e) => set({ sort: e.target.value === "newest" ? null : e.target.value })} className="max-w-[10rem] border border-line bg-white px-3 py-2 text-sm outline-none focus:border-plum sm:max-w-none">

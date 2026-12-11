@@ -49,4 +49,4 @@ The mock data and mock stores described above are gone. See `CHECKPOINTS.md` for
 
 ## 2026-12-11: favicon
 
-Added `src/app/icon.svg` (Next.js picks it up as the site icon). This replaces the missing-favicon note above.
+Added `public/favicon.svg`, linked through `metadata.icons` in `src/app/layout.tsx`. This replaces the missing-favicon note above.

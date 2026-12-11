@@ -10,6 +10,7 @@ const cormorant = Cormorant_Garamond({ variable: "--font-cormorant", subsets: ["
 export const metadata: Metadata = {
   title: "Enlivana · Handmade Indian Art",
   description: "Handmade Indian art, bought directly from the artists who make it.",
+  icons: { icon: "/favicon.svg" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

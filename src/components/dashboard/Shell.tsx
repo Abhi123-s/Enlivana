@@ -36,7 +36,7 @@ export function DashboardShell({ title, nav, children }: ShellProps) {
 
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
-    if (ready && user?.role !== "admin") router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    if (ready && user?.role !== "admin") router.replace(`/admin/login?next=${encodeURIComponent(pathname)}`);
   }, [ready, user, router, pathname]);
 
   if (!ready || user?.role !== "admin") {
@@ -114,7 +114,7 @@ export function DashboardShell({ title, nav, children }: ShellProps) {
                   <div className="absolute right-0 top-full z-50 mt-1 w-52 border border-line bg-white py-2 shadow-xl">
                     <Link href="/account" className="menu-item" onClick={() => setProfile(false)}>My account</Link>
                     <Link href="/collections" className="menu-item" onClick={() => setProfile(false)}>View storefront</Link>
-                    <button className="menu-item w-full text-left" onClick={() => logout().then(() => { notify("Signed out"); router.push("/login"); }, (e) => notify(errorMessage(e), "error"))}>Sign out</button>
+                    <button className="menu-item w-full text-left" onClick={() => logout().then(() => { notify("Signed out"); router.push("/admin/login"); }, (e) => notify(errorMessage(e), "error"))}>Sign out</button>
                   </div>
                 </>
               )}

@@ -46,3 +46,7 @@ Decisions: mock data + localStorage stores, `/admin` and `/seller` with sidebar 
 ## 2026-11-29: connected to the API
 
 The mock data and mock stores described above are gone. See `CHECKPOINTS.md` for what is connected and tested.
+
+## 2026-12-11: favicon
+
+Added `src/app/icon.svg` (Next.js picks it up as the site icon). This replaces the missing-favicon note above.

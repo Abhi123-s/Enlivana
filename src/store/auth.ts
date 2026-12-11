@@ -12,6 +12,7 @@ interface AuthState {
   ready: boolean;
   init: () => Promise<void>;
   login: (email: string, password: string) => Promise<User>;
+  adminLogin: (email: string, password: string) => Promise<User>;
   register: (name: string, email: string, password: string) => Promise<User>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   setName: (name: string) => void;
@@ -39,6 +40,7 @@ export const useAuth = create<AuthState>()((set) => {
       }
     },
     login: async (email, password) => start(await api<Session>("/auth/login", { method: "POST", body: { email, password } })),
+    adminLogin: async (email, password) => start(await api<Session>("/auth/admin/login", { method: "POST", body: { email, password } })),
     register: async (name, email, password) =>
       start(await api<Session>("/auth/register", { method: "POST", body: { name, email, password } })),
     changePassword: async (currentPassword, newPassword) => {

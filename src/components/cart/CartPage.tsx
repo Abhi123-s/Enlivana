@@ -58,16 +58,8 @@ export function CartPage() {
     router.push(`/orders/${order.id}`);
   };
 
-  if (!ready) return <Notice>Loading cart…</Notice>;
-  if (!user) {
-    return (
-      <div className="container-x py-24 text-center">
-        <p className="font-display text-3xl">Sign in to see your cart</p>
-        <Link href="/login?next=/cart" className="btn-primary mt-8">Sign in</Link>
-      </div>
-    );
-  }
-  if (!cart) {
+  if (!ready || !cart) {
+    if (!ready) return <Notice>Loading cart…</Notice>;
     return (
       <div className="container-x py-16 text-center">
         <Notice>Loading cart…</Notice>
@@ -119,7 +111,7 @@ export function CartPage() {
               ))}
             </ul>
 
-            <section className="mt-8">
+            {user && <section className="mt-8">
               <h2 className="eyebrow border-b border-line pb-3">Delivery address</h2>
               {addresses.error && <Notice error={addresses.error} onRetry={addresses.reload} />}
               <div className="mt-4 space-y-3">
@@ -145,7 +137,7 @@ export function CartPage() {
                   <button className="text-sm text-plum underline" onClick={() => setAdding(true)}>Add another address</button>
                 )}
               </div>
-            </section>
+            </section>}
           </div>
 
           <aside className="h-fit border border-ink p-6 lg:sticky lg:top-40">
@@ -169,12 +161,24 @@ export function CartPage() {
               </div>
             </dl>
 
-            <button className="btn-primary mt-6 w-full disabled:opacity-50" disabled={placing || busy || !addressId} onClick={placeOrder}>
-              {placing ? "Please wait…" : "Place order and pay"}
-            </button>
-            <p className="mt-3 text-center text-[11px] text-muted">
-              {addressId ? "You are charged in Indian rupees through Razorpay." : "Add a delivery address to continue."}
-            </p>
+            {user ? (
+              <>
+                <button className="btn-primary mt-6 w-full disabled:opacity-50" disabled={placing || busy || !addressId} onClick={placeOrder}>
+                  {placing ? "Please wait…" : "Place order and pay"}
+                </button>
+                <p className="mt-3 text-center text-[11px] text-muted">
+                  {addressId ? "You are charged in Indian rupees through Razorpay." : "Add a delivery address to continue."}
+                </p>
+              </>
+            ) : (
+              // This is the one place where an account is required
+              <>
+                <Link href="/login?mode=register&next=/cart" className="btn-primary mt-6 w-full">Register to checkout</Link>
+                <p className="mt-3 text-center text-xs text-muted">
+                  Already have an account? <Link href="/login?next=/cart" className="text-plum underline">Sign in</Link>
+                </p>
+              </>
+            )}
           </aside>
         </div>
       )}

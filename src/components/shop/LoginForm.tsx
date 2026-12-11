@@ -44,9 +44,9 @@ export function LoginForm() {
     try {
       const user = mode === "register" ? await register(name.trim(), email.trim(), password) : await login(email.trim(), password);
       notify(mode === "register" ? "Account created. Welcome!" : "Welcome back");
-      // Only follow "next" inside this site, and never send a buyer to the admin console
+      // Only follow "next" inside this site. Admins have their own login page, so never into the console
       const next = params.get("next");
-      const allowed = !!next && /^\/(?![\/\\])/.test(next) && (user.role === "admin" || !next.startsWith("/admin"));
+      const allowed = !!next && /^\/(?![\/\\])/.test(next) && !next.startsWith("/admin");
       router.push(allowed ? next! : homeForRole(user.role));
     } catch (error) {
       const message = errorMessage(error);
@@ -114,7 +114,7 @@ export function LoginForm() {
   );
 }
 
-function Field({ label, value, onChange, error, type = "text", autoComplete }: { label: string; value: string; onChange: (v: string) => void; error?: string; type?: string; autoComplete?: string }) {
+export function Field({ label, value, onChange, error, type = "text", autoComplete }: { label: string; value: string; onChange: (v: string) => void; error?: string; type?: string; autoComplete?: string }) {
   const [shown, setShown] = useState(false);
   const isPassword = type === "password";
   return (

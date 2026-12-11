@@ -66,3 +66,9 @@ The wishlist is still saved in the browser only.
 ## 9. Users page (admin adds sellers)
 - [x] Type check passes
 - [ ] Browser check: add a seller, edit, block, sign in as the seller (built, not run)
+
+## 10. Open home page, guest cart, admin login
+- [x] Visitors see the home page and fill a cart; registration is asked for at checkout
+- [x] The guest cart moves into the account on register or sign in
+- [x] `/admin/login`; admin pages now live in `app/(admin)/admin/(console)/`
+- [x] Type check, production build and browser walkthrough pass (21 checks, throwaway database)

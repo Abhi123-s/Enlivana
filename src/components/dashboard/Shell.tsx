@@ -27,7 +27,7 @@ interface ShellProps {
 
 /** Sidebar/topbar frame for the admin console. This guard is for convenience; the API checks the role itself. */
 export function DashboardShell({ title, nav, children }: ShellProps) {
-  const { user, ready, logout } = useAuth();
+  const { user, ready, signedOutTo, logout } = useAuth();
   const notify = useUI((s) => s.notify);
   const router = useRouter();
   const pathname = usePathname();
@@ -36,8 +36,8 @@ export function DashboardShell({ title, nav, children }: ShellProps) {
 
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
-    if (ready && user?.role !== "admin") router.replace(`/admin/login?next=${encodeURIComponent(pathname)}`);
-  }, [ready, user, router, pathname]);
+    if (ready && user?.role !== "admin") router.replace(signedOutTo ?? `/admin/login?next=${encodeURIComponent(pathname)}`);
+  }, [ready, user, signedOutTo, router, pathname]);
 
   if (!ready || user?.role !== "admin") {
     return (
@@ -114,7 +114,7 @@ export function DashboardShell({ title, nav, children }: ShellProps) {
                   <div className="absolute right-0 top-full z-50 mt-1 w-52 border border-line bg-white py-2 shadow-xl">
                     <Link href="/account" className="menu-item" onClick={() => setProfile(false)}>My account</Link>
                     <Link href="/collections" className="menu-item" onClick={() => setProfile(false)}>View storefront</Link>
-                    <button className="menu-item w-full text-left" onClick={() => logout().then(() => { notify("Signed out"); router.push("/admin/login"); }, (e) => notify(errorMessage(e), "error"))}>Sign out</button>
+                    <button className="menu-item w-full text-left" onClick={() => logout().then((loginPage) => { notify("Signed out"); router.replace(loginPage); },(e) => notify(errorMessage(e), "error"))}>Sign out</button>
                   </div>
                 </>
               )}

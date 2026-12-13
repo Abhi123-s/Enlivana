@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "@/lib/gsap";
@@ -34,6 +35,7 @@ function Svg({ d }: { d: string }) {
 
 export function Header() {
   const hydrated = useHydrated();
+  const router = useRouter();
   const count = useCart((s) => cartCount(s.cart));
   const openCart = useCart((s) => s.openDrawer);
   const wishCount = useWishlist((s) => s.handles.length);
@@ -71,7 +73,13 @@ export function Header() {
   const signOut = () => {
     setAcct(false);
     setMenu(false);
-    logout().then(() => notify("Signed out"), (e) => notify(errorMessage(e), "error"));
+    logout().then(
+      (loginPage) => {
+        notify("Signed out");
+        router.replace(loginPage);
+      },
+      (e) => notify(errorMessage(e), "error"),
+    );
   };
 
   useEffect(() => {

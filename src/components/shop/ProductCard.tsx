@@ -74,9 +74,12 @@ export function ProductCard({ art, reveal = true, compact = false }: { art: Artw
             </p>
           )}
         </div>
-        <button disabled={soldOut} onClick={() => add(art.id)} className={`btn-outline w-full disabled:cursor-not-allowed disabled:opacity-40 ${compact ? "mt-3" : "mt-4"}`}>
-          {soldOut ? "Sold out" : "Add to cart"}
-        </button>
+        {/* mt-auto pins the button to the bottom, so buttons line up across a row */}
+        <div className={`mt-auto ${compact ? "pt-3" : "pt-4"}`}>
+          <button disabled={soldOut} onClick={() => add(art.id)} className="btn-outline w-full disabled:cursor-not-allowed disabled:opacity-40">
+            {soldOut ? "Sold out" : "Add to cart"}
+          </button>
+        </div>
       </div>
     </article>
   );

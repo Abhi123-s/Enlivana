@@ -10,19 +10,22 @@ interface AuthState {
   user: User | null;
   /** False until we have asked the API whether the browser still has a session. */
   ready: boolean;
+  /** The login page to show after "Sign out". Null if signed in, or if the session ended by itself. */
+  signedOutTo: string | null;
   init: () => Promise<void>;
   login: (email: string, password: string) => Promise<User>;
   adminLogin: (email: string, password: string) => Promise<User>;
   register: (name: string, email: string, password: string) => Promise<User>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   setName: (name: string) => void;
-  logout: () => Promise<void>;
+  /** Resolves with the login page to open. */
+  logout: () => Promise<string>;
 }
 
-export const useAuth = create<AuthState>()((set) => {
+export const useAuth = create<AuthState>()((set, get) => {
   const start = ({ user, accessToken }: Session) => {
     setAccessToken(accessToken);
-    set({ user, ready: true });
+    set({ user, ready: true, signedOutTo: null });
     return user;
   };
   setSignedOutHandler(() => set({ user: null }));
@@ -30,6 +33,7 @@ export const useAuth = create<AuthState>()((set) => {
   return {
     user: null,
     ready: false,
+    signedOutTo: null,
     init: async () => {
       try {
         const session = await refreshSession();
@@ -50,8 +54,10 @@ export const useAuth = create<AuthState>()((set) => {
     logout: async () => {
       // If this fails the session cookie is still valid, so the caller must report it
       await api("/auth/logout", { method: "POST" });
+      const signedOutTo = get().user?.role === "admin" ? "/admin/login" : "/login";
       setAccessToken(null);
-      set({ user: null });
+      set({ user: null, signedOutTo });
+      return signedOutTo;
     },
   };
 });

@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useGSAP } from "@gsap/react";
 import { gsap, prefersReducedMotion } from "@/lib/gsap";
@@ -8,11 +8,12 @@ import { useAuth, homeForRole } from "@/store/auth";
 import { useUI } from "@/store/ui";
 import { errorMessage } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
+import { Notice } from "@/components/ui/Notice";
 
 export function LoginForm() {
   const params = useSearchParams();
   const router = useRouter();
-  const { login, register } = useAuth();
+  const { user, login, register } = useAuth();
   const notify = useUI((s) => s.notify);
   const [mode, setMode] = useState<"signin" | "register">(params.get("mode") === "register" ? "register" : "signin");
   const [name, setName] = useState("");
@@ -31,6 +32,17 @@ export function LoginForm() {
     { scope: root },
   );
 
+  // Only follow "next" inside this site. Admins have their own login page, so never into the console
+  const next = params.get("next");
+  const allowed = !!next && /^\/(?![\/\\])/.test(next) && !next.startsWith("/admin");
+  const target = user ? (allowed ? next! : homeForRole(user.role)) : null;
+
+  // Leaves as soon as someone is signed in: after this form, or on arriving here already signed in.
+  // "replace" keeps the login page out of the history, so Back does not return to it
+  useEffect(() => {
+    if (target) router.replace(target);
+  }, [target, router]);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const err: Record<string, string> = {};
@@ -42,12 +54,9 @@ export function LoginForm() {
     if (Object.keys(err).length) return;
     setBusy(true);
     try {
-      const user = mode === "register" ? await register(name.trim(), email.trim(), password) : await login(email.trim(), password);
+      if (mode === "register") await register(name.trim(), email.trim(), password);
+      else await login(email.trim(), password); // the effect above then moves on
       notify(mode === "register" ? "Account created. Welcome!" : "Welcome back");
-      // Only follow "next" inside this site. Admins have their own login page, so never into the console
-      const next = params.get("next");
-      const allowed = !!next && /^\/(?![\/\\])/.test(next) && !next.startsWith("/admin");
-      router.push(allowed ? next! : homeForRole(user.role));
     } catch (error) {
       const message = errorMessage(error);
       setErrors({ form: message });
@@ -55,6 +64,8 @@ export function LoginForm() {
       setBusy(false);
     }
   };
+
+  if (user) return <Notice />; // on the way out
 
   return (
     <div ref={root} className="grid min-h-[calc(100svh-48px)] md:min-h-[calc(100svh-52px)] lg:h-[calc(100svh-52px)] lg:grid-cols-2">
